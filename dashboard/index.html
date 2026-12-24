@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self' blob:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>Recruitment Studio</title><link rel="stylesheet" href="desk/dashboard.css">
+<script defer src="desk/vendor/readers.js"></script><script defer src="desk/intake.js"></script><script defer src="desk/source.js"></script><script defer src="desk/recruitment.js"></script><script defer src="desk/engine.js"></script><script defer src="desk/dashboard.js"></script></head>
+<body>
+<a class="skip-link" href="#view">Skip to workspace</a>
+<div class="shell">
+  <aside class="sidebar">
+    <div class="brand"><strong class="brand-mark">rs.</strong><span>Recruitment Studio<small>Demo workspace</small></span></div>
+    <nav aria-label="Workspace" id="navigation"></nav>
+    <div class="identity"><span class="avatar">JL</span><span><b>Jamie Lee</b><small>Recruiter</small></span></div>
+  </aside>
+  <div class="workspace">
+    <header class="topbar">
+      <div class="tools"><span class="mode">Public demo</span><span id="session-note">Made-up people · Nothing is sent · Reload to reset</span></div>
+      <time id="date"></time>
+    </header>
+    <main>
+    <p id="notice" role="status" hidden></p><div id="view" tabindex="-1"></div></main>
+  </div>
+</div>
+<dialog id="job-window" aria-labelledby="window-title"><header class="window-head"><h2 id="window-title"></h2><button type="button" id="dismiss" aria-label="Close window">×</button></header><div id="window-content"></div></dialog>
+<template id="sample-art">
+  <svg class="sample-wave" aria-hidden="true" viewBox="0 0 1000 220" preserveAspectRatio="none">
+    <defs>
+      <linearGradient id="swell" x1="0" y1="1" x2="1" y2="0">
+        <stop stop-color="#9deaff"/><stop offset=".56" stop-color="#819aff"/><stop offset="1" stop-color="#c577ff"/>
+      </linearGradient>
+      <linearGradient id="light" x1="0" y1="0" x2="0" y2="1">
+        <stop stop-color="white" stop-opacity=".9"/><stop offset="1" stop-color="white" stop-opacity="0"/>
+      </linearGradient>
+    </defs>
+    <path d="M0 220C310 100 511 287 736 83S944 19 1000 57V220Z" fill="url(#swell)" opacity=".65"/>
+    <path d="M0 155C470 353 565 112 801 132S957 187 1000 118V220H0Z" fill="url(#light)" opacity=".64"/>
+    <path d="M480 220C828 160 795 9 1000 23V220Z" fill="url(#swell)" opacity=".84"/>
+    <path d="M536 220C789 164 844 24 1000 76V220Z" fill="url(#light)" opacity=".58"/>
+  </svg>
+  <div class="art" aria-hidden="true"><img src="desk/studio.webp" alt="" width="800" height="620"></div></template>
+
+
+
+</body></html>
