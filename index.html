@@ -1,0 +1,465 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Recruitment agent demo</title>
+<meta name="description" content="A working recruitment agent run on sample data, step by step: brief, search, screening, shortlist, approval and daily report.">
+<meta property="og:title" content="Recruitment agent demo">
+<meta property="og:description" content="A working recruitment agent run on sample data, step by step: brief, search, screening, shortlist, approval and daily report.">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary">
+<meta name="theme-color" content="#040b0d">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f3f7f8; --surface:#ffffff; --surface-2:#eaf2f3; --line:#d5e2e5; --text:#06141a; --muted:#4f666e;
+  --accent:#0d7a7f; --accent-ink:#0a5f63; --accent-soft:#dff1f2;
+  --ok:#147a55; --ok-soft:#dcf3ea; --warn:#9a6307; --warn-soft:#fbeed3; --bad:#a23a3a; --bad-soft:#f8e1e1; --idle:#5d7078; --idle-soft:#e6ecee;
+  --shadow:0 1px 2px rgba(6,20,26,.06),0 12px 32px -18px rgba(6,20,26,.25);
+  --ink:#040b0d; --ink-2:#06141a; --ink-3:#0f242d; --aqua:#4dcdd3; --pale:#99c4d5;
+  --gutter:max(16px,calc((100vw - 1120px)/2));
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#040b0d; --surface:#0a1a21; --surface-2:#0f242d; --line:#1d3944; --text:#e8f3f4; --muted:#8fb0ba;
+    --accent:#4dcdd3; --accent-ink:#7ae0e5; --accent-soft:#0d2f35;
+    --ok:#46d6a4; --ok-soft:#0c2f26; --warn:#f0b84a; --warn-soft:#33270c; --bad:#f08a8a; --bad-soft:#341616; --idle:#8fa6ae; --idle-soft:#14262d;
+    --shadow:0 1px 2px rgba(0,0,0,.4),0 16px 40px -20px rgba(0,0,0,.8);
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#040b0d; --surface:#0a1a21; --surface-2:#0f242d; --line:#1d3944; --text:#e8f3f4; --muted:#8fb0ba;
+  --accent:#4dcdd3; --accent-ink:#7ae0e5; --accent-soft:#0d2f35;
+  --ok:#46d6a4; --ok-soft:#0c2f26; --warn:#f0b84a; --warn-soft:#33270c; --bad:#f08a8a; --bad-soft:#341616; --idle:#8fa6ae; --idle-soft:#14262d;
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 16px 40px -20px rgba(0,0,0,.8);
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:"Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",sans-serif;font-size:16px;line-height:1.6;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+img{max-width:100%;height:auto;display:block}
+h1,h2,h3,p{margin:0}
+button{font:inherit;color:inherit}
+.wrap{padding-inline:var(--gutter)}
+.mono{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;font-size:12.5px;font-weight:700;letter-spacing:.01em;white-space:nowrap}
+.pill.advance,.pill.met{background:var(--ok-soft);color:var(--ok)}
+.pill.hold,.pill.partial{background:var(--warn-soft);color:var(--warn)}
+.pill.reject,.pill.missing{background:var(--bad-soft);color:var(--bad)}
+.pill.unknown,.pill.plain{background:var(--idle-soft);color:var(--idle)}
+.pill.teal{background:var(--accent-soft);color:var(--accent-ink)}
+
+/* top bar */
+.top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 12px;padding-block:18px}
+.brand{font-weight:800;letter-spacing:-.01em;font-size:18px}
+.brand span{color:var(--accent)}
+
+/* hero: always dark */
+.hero{margin-inline:var(--gutter);border-radius:24px;background:radial-gradient(120% 90% at 85% 10%,#12414a 0%,#06141a 48%,#040b0d 100%);color:#e8f3f4;overflow:hidden;position:relative;box-shadow:var(--shadow)}
+.hero-in{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);align-items:center;gap:8px}
+.hero-copy{padding:56px 0 56px 56px}
+.eyebrow{font-size:12.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+.hero .eyebrow{color:#4dcdd3}
+.hero h1{font-size:clamp(32px,4.4vw,52px);line-height:1.08;letter-spacing:-.03em;font-weight:800;margin:16px 0 18px;text-wrap:balance}
+.hero p{color:#b9d3da;font-size:17px;max-width:54ch}
+.hero-art{padding:24px 16px 24px 0}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid rgba(153,196,213,.18)}
+.stat{padding:22px 24px;border-left:1px solid rgba(153,196,213,.18)}
+.stat:first-child{border-left:0;padding-left:56px}
+.stat b{display:block;font-size:clamp(26px,3.2vw,38px);line-height:1.1;letter-spacing:-.03em;font-weight:800;color:#fff;font-variant-numeric:tabular-nums}
+.stat span{font-size:13.5px;color:#99c4d5}
+.notice{margin:20px var(--gutter) 0;padding:14px 18px;border:1px dashed var(--line);border-radius:14px;color:var(--muted);font-size:14.5px;display:flex;gap:12px;align-items:flex-start}
+.notice b{color:var(--text)}
+
+section{padding-block:72px 0}
+.kicker{display:flex;align-items:center;gap:20px;margin-bottom:28px}
+.tile{flex:0 0 auto;width:104px;height:104px;border-radius:22px;background:radial-gradient(100% 100% at 30% 20%,#12333c,#06141a 70%);display:grid;place-items:center;box-shadow:var(--shadow)}
+.tile img{width:96px;height:96px}
+.kicker h2{font-size:clamp(24px,3vw,34px);line-height:1.15;letter-spacing:-.025em;font-weight:800;margin-top:4px;text-wrap:balance}
+.lead{color:var(--muted);font-size:17px;max-width:70ch;margin-bottom:26px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow)}
+.pad{padding:24px}
+.grid-2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}
+.label{font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+
+/* glance */
+.funnel{display:grid;gap:12px}
+.frow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:end}
+.frow .name{font-weight:600;font-size:15px}
+.frow .val{font-weight:800;font-size:20px;font-variant-numeric:tabular-nums}
+.bar{grid-column:1/-1;height:10px;border-radius:6px;background:var(--surface-2);overflow:hidden;display:flex}
+.bar i{display:block;height:100%;background:var(--accent)}
+.bar i.h{background:var(--warn)} .bar i.r{background:var(--idle)}
+.frow small{grid-column:1/-1;color:var(--muted);font-size:13.5px}
+.log{background:#06141a;color:#cfe3e8;border-radius:18px;padding:18px 18px 14px;font-size:13.5px;box-shadow:var(--shadow)}
+.log-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.seg{display:inline-flex;background:#0f242d;border-radius:10px;padding:3px}
+.seg button{border:0;background:transparent;color:#99c4d5;padding:6px 12px;border-radius:8px;font-weight:700;font-size:13px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:#4dcdd3;color:#04262a}
+.play{border:1px solid #2a5560;background:transparent;color:#e8f3f4;padding:7px 14px;border-radius:10px;font-weight:700;font-size:13px;cursor:pointer}
+.play:hover{border-color:#4dcdd3;color:#4dcdd3}
+.lrow{display:grid;grid-template-columns:58px 84px minmax(0,1fr);gap:10px;padding:6px 0;border-top:1px solid rgba(153,196,213,.12);transition:opacity .25s,transform .25s}
+.lrow.off{opacity:0;transform:translateY(4px)}
+.lrow .t{color:#6c9286;font-variant-numeric:tabular-nums}
+.lrow .s{color:#4dcdd3;font-weight:700}
+.lrow .m{color:#e3eff2;font-family:"Plus Jakarta Sans",system-ui,sans-serif;font-size:14px}
+
+/* brief */
+.brief-top{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:24px}
+.kv{display:grid;grid-template-columns:110px minmax(0,1fr);gap:8px 14px;font-size:15px;margin-top:14px}
+.kv dt{color:var(--muted)} .kv dd{margin:0;font-weight:600}
+.rules{list-style:none;padding:0;margin:12px 0 0;display:grid;gap:10px}
+.rules li{display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px;align-items:start}
+.rules .n{width:28px;height:28px;border-radius:9px;background:var(--accent-soft);color:var(--accent-ink);display:grid;place-items:center;font-weight:800;font-size:13px}
+.rules b{display:block;font-size:15px;line-height:1.35}
+.rules span{color:var(--muted);font-size:14px;line-height:1.45;display:block}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+
+/* sources */
+.srcs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.src b.big{font-size:34px;font-weight:800;letter-spacing:-.03em;line-height:1.1;font-variant-numeric:tabular-nums}
+.src p{color:var(--muted);font-size:14.5px;margin-top:6px}
+.join{margin-top:16px;padding:16px 20px;border-radius:14px;background:var(--accent-soft);color:var(--accent-ink);font-weight:600;font-size:15.5px}
+
+/* explorer */
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.filters button{border:1px solid var(--line);background:var(--surface);padding:7px 14px;border-radius:999px;font-weight:700;font-size:13.5px;cursor:pointer}
+.filters button[aria-pressed="true"]{background:var(--text);color:var(--bg);border-color:var(--text)}
+.explore{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:20px;align-items:start}
+.people{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;max-height:640px;overflow:auto;padding:4px}
+.person{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;text-align:left;border:1px solid var(--line);border-left:4px solid var(--idle);background:var(--surface);border-radius:12px;padding:9px 12px;cursor:pointer}
+.person.advance{border-left-color:var(--ok)} .person.hold{border-left-color:var(--warn)} .person.reject{border-left-color:var(--idle)}
+.person[aria-pressed="true"]{outline:2px solid var(--accent);outline-offset:1px}
+.person .nm{font-weight:700;font-size:14px;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.person .lc{font-size:12.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.person .sc{font-weight:800;font-size:16px;font-variant-numeric:tabular-nums}
+.detail{position:sticky;top:16px}
+.d-head{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:start}
+.d-head h3{font-size:22px;letter-spacing:-.02em;line-height:1.2}
+.score{font-size:40px;font-weight:800;letter-spacing:-.04em;line-height:1;font-variant-numeric:tabular-nums;text-align:right}
+.score small{display:block;font-size:12px;font-weight:600;letter-spacing:0;color:var(--muted)}
+.why{margin:14px 0;font-size:15.5px}
+.crit{display:grid;gap:0;border-top:1px solid var(--line)}
+.crit > div{display:grid;grid-template-columns:92px minmax(0,1fr);gap:12px;padding:11px 0;border-bottom:1px solid var(--line);align-items:start}
+.crit b{display:block;font-size:14.5px;line-height:1.35}
+.crit span.ev{display:block;color:var(--muted);font-size:13.5px;line-height:1.45}
+.formula{margin-top:18px;font-size:14px;color:var(--muted)}
+.formula b{color:var(--text)}
+.calls{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:22px}
+.call{padding:18px}
+.call h3{font-size:15px;line-height:1.3;margin:8px 0 6px}
+.call p{font-size:14px;color:var(--muted);line-height:1.5}
+.call .who{font-size:13px;font-weight:700;margin-top:10px}
+
+/* shortlist */
+.short{display:grid;gap:12px}
+.srow{display:grid;grid-template-columns:44px minmax(0,1.1fr) minmax(0,1.6fr) 64px;gap:16px;align-items:center;padding:16px 20px}
+.rank{width:44px;height:44px;border-radius:14px;background:var(--text);color:var(--bg);display:grid;place-items:center;font-weight:800}
+.srow h3{font-size:17px;line-height:1.25}
+.srow .meta{color:var(--muted);font-size:13.5px}
+.srow .txt{font-size:14.5px;line-height:1.5}
+.srow .txt em{font-style:normal;color:var(--muted)}
+.srow .sc{font-size:26px;font-weight:800;letter-spacing:-.03em;text-align:right;font-variant-numeric:tabular-nums}
+
+/* slack */
+.shots{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}
+figure{margin:0}
+.shot{border-radius:16px;overflow:hidden;background:#1a1e21;border:1px solid #2a3338;box-shadow:var(--shadow)}
+.shot .bar2{display:flex;align-items:center;gap:8px;padding:10px 14px;background:#111518;color:#d1d7da;font-weight:700;font-size:13.5px;border-bottom:1px solid #2a3338}
+.shot .bar2 i{width:8px;height:8px;border-radius:50%;background:#3a4449;display:block}
+.shot .bar2 span{margin-left:6px}
+figcaption{font-size:14px;color:var(--muted);margin-top:10px}
+figcaption b{color:var(--text)}
+.decisions{margin-top:22px;display:grid;gap:10px}
+.dec{padding:0}
+.dec summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:minmax(0,1fr) auto 18px;gap:12px;align-items:center;padding:14px 18px}
+.dec summary::-webkit-details-marker{display:none}
+.dec summary::after{content:"+";font-weight:700;color:var(--muted);text-align:center;transition:transform .15s}
+.dec[open] summary::after{transform:rotate(45deg)}
+.dec .nm{font-weight:700}
+.dec .nm small{font-weight:500;color:var(--muted);margin-left:6px}
+.dec .body{padding:0 18px 16px;font-size:15px}
+.msg{border-left:3px solid var(--line);padding:2px 0 2px 14px;color:var(--text)}
+.msg mark{background:var(--warn-soft);color:var(--text);padding:1px 3px;border-radius:4px}
+.dec .note{color:var(--muted);font-size:14px;margin-top:10px}
+
+/* day 2 */
+.day2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.9fr);gap:24px;align-items:start}
+.reply{padding:14px 18px;border-left:3px solid var(--accent);background:var(--surface);border-radius:0 12px 12px 0;margin-bottom:10px;border-top:1px solid var(--line);border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
+.reply p{font-style:italic;margin:4px 0}
+.reply .nx{font-weight:700;color:var(--accent-ink);font-size:14px}
+.digest{border-radius:16px;overflow:hidden;border:1px solid var(--line);box-shadow:var(--shadow);background:#fff}
+
+/* truth */
+.truth{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.truth h3{font-size:16px;margin-bottom:10px}
+.truth ul{margin:0;padding-left:18px;display:grid;gap:8px;font-size:15px;color:var(--muted)}
+.truth li::marker{color:var(--accent)}
+.next{margin:72px var(--gutter) 0;border-radius:24px;background:#06141a;color:#e8f3f4;padding:44px 48px;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:28px;align-items:center}
+.next h2{font-size:clamp(24px,3vw,34px);line-height:1.15;letter-spacing:-.025em;font-weight:800}
+.next p{color:#b9d3da;margin-top:12px}
+.next ol{margin:0;padding-left:20px;display:grid;gap:8px;color:#cfe3e8;font-size:15px}
+footer{padding:28px var(--gutter) 48px;color:var(--muted);font-size:13.5px}
+
+@media (max-width:900px){
+  .hero-in,.grid-2,.brief-top,.explore,.shots,.day2,.next{grid-template-columns:minmax(0,1fr)}
+  .hero-copy{padding:36px 24px 0}
+  .hero-art{padding:0 8px 8px}
+  .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .stat,.stat:first-child{padding:18px 24px}
+  .stat:nth-child(3){border-left:0}
+  .stat:nth-child(n+3){border-top:1px solid rgba(153,196,213,.18)}
+  .srcs,.truth{grid-template-columns:minmax(0,1fr)}
+  .calls{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .detail{position:static}
+  .people{max-height:340px}
+  .srow{grid-template-columns:44px minmax(0,1fr) 56px}
+  .srow .txt{grid-column:1/-1;order:4}
+  .next{padding:32px 24px}
+  section{padding-block:56px 0}
+}
+@media (max-width:560px){
+  .tile{width:72px;height:72px;border-radius:16px}.tile img{width:66px;height:66px}
+  .kicker{gap:14px}
+  .calls{grid-template-columns:minmax(0,1fr)}
+  .people{grid-template-columns:minmax(0,1fr)}
+  .lrow{grid-template-columns:48px minmax(0,1fr)}
+  .lrow .s{display:none}
+  .crit > div{grid-template-columns:minmax(0,1fr);gap:4px}
+  .kv{grid-template-columns:minmax(0,1fr);gap:0 0}
+  .kv dd{margin-bottom:8px}
+  .pad{padding:18px}
+  .dec .nm small{display:block;margin-left:0}
+}
+@media (prefers-reduced-motion:reduce){.lrow{transition:none}}
+.truth{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+</style>
+</head>
+<body>
+<div class="wrap top">
+  <div class="brand">Recruitment <span>agent</span></div>
+  <span class="pill teal">Sample data · no real candidates</span>
+</div>
+
+<header class="hero">
+  <div class="hero-in">
+    <div class="hero-copy">
+      <div class="eyebrow">Recruitment agent · working demo</div>
+      <h1>One role brief in. A checked shortlist and ready drafts out.</h1>
+      <p>This page shows a real run of the agent on sample data. It read <b data-n="read">97</b> profiles from three sources, checked <b data-n="screened">30</b> people against the role's five must-haves, shortlisted <b data-n="short">5</b>, and wrote a first message to each. Nothing goes out until a recruiter approves it.</p>
+    </div>
+    <div class="hero-art"><img src="img/hero.webp" width="1600" height="900" alt="Many profile cards pass through a lens. A few come out the other side and land on a small podium."></div>
+  </div>
+  <div class="stats">
+    <div class="stat"><b data-n="read">97</b><span>profiles read</span></div>
+    <div class="stat"><b data-n="screened">30</b><span>people checked one by one</span></div>
+    <div class="stat"><b data-n="short">5</b><span>shortlisted, with reasons</span></div>
+    <div class="stat"><b data-n="secs">80 s</b><span>for this run on sample data</span></div>
+  </div>
+</header>
+
+<div class="notice"><span class="pill plain">Please note</span><div><b>Everything here is sample data.</b> Every person, company and reply on this page is invented for the demo. The run itself is real: the scores, reasons and draft messages are the agent's own output and were not typed by hand.</div></div>
+
+<section class="wrap" id="glance">
+  <div class="eyebrow">The run at a glance</div>
+  <div class="kicker" style="margin-top:6px"><h2>From 97 profiles to 5 people worth a call</h2></div>
+  <div class="grid-2">
+    <div class="card pad"><div class="label" style="margin-bottom:14px">Day 1 funnel</div><div class="funnel" id="funnel"></div></div>
+    <div class="log mono">
+      <div class="log-head">
+        <div class="seg" role="group" aria-label="Choose the day"><button data-day="1" aria-pressed="true">Day 1</button><button data-day="2" aria-pressed="false">Day 2</button></div>
+        <button class="play" id="play">Replay the run</button>
+      </div>
+      <div id="log"></div>
+    </div>
+  </div>
+</section>
+
+<section class="wrap" id="s1">
+  <div class="kicker"><div class="tile"><img src="img/stage-1.webp" width="480" height="480" alt=""></div><div><div class="eyebrow">Step 1 · Brief</div><h2>The recruiter fills in one short brief</h2></div></div>
+  <p class="lead">The must-haves are the rules the agent checks every person against. The deal-breakers stop a strong profile from reaching the shortlist when it cannot work.</p>
+  <div class="card pad brief-top" id="brief"></div>
+</section>
+
+<section class="wrap" id="s2">
+  <div class="kicker"><div class="tile"><img src="img/stage-2.webp" width="480" height="480" alt=""></div><div><div class="eyebrow">Step 2 · Search</div><h2>It reads three sources and joins the same person together</h2></div></div>
+  <p class="lead">The demo uses three sample sources, each with a different layout, the way real sources differ. The same person often shows up in more than one place, so the agent joins those profiles into one record before it judges anyone.</p>
+  <div class="srcs" id="srcs"></div>
+  <div class="join" id="join"></div>
+</section>
+
+<section class="wrap" id="s3">
+  <div class="kicker"><div class="tile"><img src="img/stage-3.webp" width="480" height="480" alt=""></div><div><div class="eyebrow">Step 3 · Screen</div><h2>It reads each person's evidence, one must-have at a time</h2></div></div>
+  <p class="lead">For every must-have the agent decides: met, partly met, not shown, or missing, and it quotes the evidence it used. Pick anyone below to see the full reasoning. <span id="bothdays"></span></p>
+  <div class="filters" id="filters"></div>
+  <div class="explore">
+    <div class="people" id="people"></div>
+    <div class="card pad detail" id="detail" aria-live="polite"></div>
+  </div>
+  <p class="formula"><b>How the score is worked out.</b> The agent only judges the evidence. The number comes from a fixed formula, so the same evidence always gets the same score: 18 points for each must-have that is met, 9 if partly met, 4 if not shown, 0 if missing, plus up to 10 for nice-to-haves. A deal-breaker caps the score at 60 and keeps the person off the shortlist. One missing must-have, or two still to confirm, puts a person on hold for the recruiter to decide. Two or more missing, or a score under 45, is not a fit.</p>
+  <div class="calls" id="calls"></div>
+</section>
+
+<section class="wrap" id="s4">
+  <div class="kicker"><div class="tile"><img src="img/stage-4.webp" width="480" height="480" alt=""></div><div><div class="eyebrow">Step 4 · Shortlist</div><h2>The top five, each with a reason and a point to check</h2></div></div>
+  <p class="lead">Only people with no missing must-have, no deal-breaker and at most one must-have still to confirm can reach the shortlist. Each one comes with a plain reason and the one thing the recruiter should confirm on the call.</p>
+  <div class="short" id="short"></div>
+</section>
+
+<section class="wrap" id="s5">
+  <div class="kicker"><div class="tile"><img src="img/stage-5.webp" width="480" height="480" alt=""></div><div><div class="eyebrow">Step 5 · Approve</div><h2>Nothing is sent until a recruiter says yes</h2></div></div>
+  <p class="lead">Each shortlisted person arrives in the team's Slack channel as one card: who they are, why they fit, what to check, and a draft first message. The recruiter approves, edits or skips. These are screenshots of the real channel the demo agent posted to, with the sender name covered.</p>
+  <div class="shots">
+    <figure><div class="shot"><div class="bar2"><i></i><i></i><i></i><span># demo-recruitment-agent</span></div><img src="img/slack-d1-intro.webp" width="944" height="737" alt="Slack message from the agent: new role, 97 profiles read, 30 people screened, top 5 below, nothing goes out until you approve it. The first card for Aditi Raman follows."></div><figcaption><b>The agent reports in.</b> One summary, then one card per person.</figcaption></figure>
+    <figure><div class="shot"><div class="bar2"><i></i><i></i><i></i><span># demo-recruitment-agent</span></div><img src="img/slack-d1-card1-waiting.webp" width="944" height="690" alt="Slack card for Aditi Raman with score 96, all five must-haves ticked, the draft message, and three buttons: Approve and send, Edit, Skip."></div><figcaption><b>Waiting.</b> The draft sits here with three buttons until someone decides.</figcaption></figure>
+    <figure><div class="shot"><div class="bar2"><i></i><i></i><i></i><span># demo-recruitment-agent</span></div><img src="img/slack-d1-card3-edited.webp" width="944" height="678" alt="Slack card for Nguyen Minh Khoa marked Edited and approved by Jamie. The recruiter added a line about the token grant."></div><figcaption><b>Edited, then approved.</b> The recruiter added one line about the token grant before approving it.</figcaption></figure>
+    <figure><div class="shot"><div class="bar2"><i></i><i></i><i></i><span># demo-recruitment-agent</span></div><img src="img/slack-d1-card1-approved.webp" width="944" height="678" alt="Slack card for Aditi Raman marked Approved by Jamie, message sent."></div><figcaption><b>Approved.</b> The buttons are replaced by who decided and what happened.</figcaption></figure>
+  </div>
+  <div class="label" style="margin-top:34px">Every draft and what the recruiter decided</div>
+  <div class="decisions" id="decisions"></div>
+  <p class="formula">In this demo a script stood in for the recruiter and applied the five decisions. In real use they are the recruiter's own clicks. The send step is simulated too: a card can say "Message sent", but every person here is invented and nothing reached anyone.</p>
+</section>
+
+<section class="wrap" id="s6">
+  <div class="kicker"><div class="tile"><img src="img/stage-6.webp" width="480" height="480" alt=""></div><div><div class="eyebrow">Step 6 · Follow up and report</div><h2>Each morning it picks up where it stopped</h2></div></div>
+  <p class="lead" id="day2lead"></p>
+  <div class="day2">
+    <div>
+      <div class="label" style="margin-bottom:10px">Sample replies, each with a next step</div>
+      <div id="replies"></div>
+      <figure style="margin-top:20px"><div class="shot"><div class="bar2"><i></i><i></i><i></i><span># demo-recruitment-agent</span></div><img src="img/slack-d2-update.webp" width="944" height="635" alt="Slack: one card skipped by Jamie with the reason, then the agent's day 2 update listing three replies and a new person, Rizal Hakim, scoring 90."></div><figcaption><b>Day 2 in the channel.</b> A skipped card keeps its reason. The update lists replies, then the new person. The agent says "overnight" and "yesterday" because in real use it runs once a day. Here the two runs were minutes apart.</figcaption></figure>
+    </div>
+    <figure><div class="digest"><img src="img/digest.webp" width="1280" height="3326" alt="Daily digest email for day 2: numbers since yesterday, replies that need action, one person waiting for approval, the shortlist with status, people on hold with reasons, and role totals." id="digestimg"></div><figcaption><b>The daily digest email.</b> Built from the same run. Not sent in this demo.</figcaption></figure>
+  </div>
+</section>
+
+<section class="wrap" id="truth">
+  <div class="eyebrow">Plain facts</div>
+  <div class="kicker" style="margin-top:6px"><h2>What is real here, and what is sample</h2></div>
+  <div class="truth">
+    <div class="card pad"><h3>Real in this demo</h3><ul><li>The agent ran end to end, twice: day 1 and day 2.</li><li>It searched every sample profile, judged each matching person one by one, and wrote every reason and every draft itself.</li><li>The cards are real posts in a real Slack channel.</li><li>The numbers on this page come straight from the run files.</li></ul></div>
+    <div class="card pad"><h3>Sample in this demo</h3><ul><li>Every person, company and reply is invented. The reply labels (interested, question) are part of the sample.</li><li>The approve, edit and skip decisions were applied by a script.</li><li>Sending is simulated. Where a card, the log or the digest says a message was sent, nothing reached a real person. The digest email was built, not sent.</li><li>Day 2 was run a few minutes after day 1, not the next morning.</li></ul></div>
+  </div>
+</section>
+
+
+<footer>Built by Hady Wu, December 2026. Demo on sample data only.</footer>
+
+<script>
+const D = {"brief": {"role_id": "ROLE-0147", "submitted_by": "Jamie (recruiter, sample)", "hiring_company": "Northlight Protocol (sample company)", "hiring_company_blurb": "A Singapore-based DeFi infrastructure team of 30 building a lending and liquidity protocol.", "title": "Senior Smart Contract Engineer", "location": "Singapore, hybrid. Remote is fine within Asia time zones.", "salary_band": "SGD 12,000 to 16,000 a month base, plus tokens", "start": "Within 10 weeks of offer", "summary": "Own the core lending contracts. Design, write, test and ship Solidity that holds real money, and work with outside auditors.", "must_haves": [{"id": "solidity_years", "label": "4+ years of Solidity", "detail": "At least four years writing Solidity as a main part of the job."}, {"id": "mainnet_audited", "label": "Shipped audited contracts to mainnet", "detail": "Wrote, not just reviewed, contracts that are live on a main network and went through an outside audit."}, {"id": "defi_protocol", "label": "DeFi protocol experience", "detail": "Hands-on work on a lending market, AMM, perps, staking, vaults or similar protocol."}, {"id": "testing", "label": "Serious testing practice", "detail": "Foundry or Hardhat, ideally fuzz or invariant tests."}, {"id": "timezone", "label": "Works Asia hours", "detail": "Based between UTC+5.5 and UTC+9, or clearly willing to work those hours."}], "nice_to_haves": ["Security or audit background", "Rust", "Open source work others use", "Lending protocol experience in particular"], "deal_breakers": [{"id": "notice", "label": "Notice period over 12 weeks"}, {"id": "salary", "label": "Asking pay well above the band"}], "search_terms": ["solidity", "smart contract", "evm", "defi", "amm", "lending", "protocol engineer", "foundry", "hardhat", "staking", "perps", "vault", "auditor"], "shortlist_size": 5, "approver": "Recruiter on the role", "approval_channel": "#demo-recruitment-agent"}, "people": [{"id": "P-024", "name": "Aditi Raman", "location": "Singapore", "day": 1, "sources": ["Professional network", "Code hosting site"], "score": 96, "verdict": "advance", "reason": "Meets every must-have with audited lending contracts on mainnet and public invariant testing tooling; clearly the strongest fit.", "check": "Not open to work; confirm interest, pay expectations and 4 week notice.", "nice": ["Open source work others use", "Lending protocol experience in particular"], "criteria": [{"label": "4+ years of Solidity", "status": "met", "evidence": "3.5 years lead at Tidepool plus 2.5 years smart contract engineer at Brightledger"}, {"label": "Shipped audited contracts to mainnet", "status": "met", "evidence": "\"Shipped v1 and v2 to mainnet, both audited twice\""}, {"label": "DeFi protocol experience", "status": "met", "evidence": "Leads contracts at Tidepool, a lending protocol: pools, rates, liquidations"}, {"label": "Serious testing practice", "status": "met", "evidence": "Cares about invariant testing; built foundry-invariants-kit, uses Foundry"}, {"label": "Works Asia hours", "status": "met", "evidence": "Based in Singapore, UTC+8"}], "deal": []}, {"id": "P-016", "name": "Chua Mei Ling", "location": "Singapore", "day": 1, "sources": ["Professional network"], "score": 90, "verdict": "advance", "reason": "Meets every must-have: Singapore based, owns an audited mainnet margin engine and runs fuzz and invariant testing.", "check": "Confirm she can lead design at senior level and her pay expectation.", "nice": [], "criteria": [{"label": "4+ years of Solidity", "status": "met", "evidence": "\"Four and a half years of Solidity\"; 2.5 at Strait Perps, 2 at Orchid."}, {"label": "Shipped audited contracts to mainnet", "status": "met", "evidence": "Owns the margin engine at Strait Perps, \"mainnet, two audits.\""}, {"label": "DeFi protocol experience", "status": "met", "evidence": "Margin engine for a perpetuals protocol."}, {"label": "Serious testing practice", "status": "met", "evidence": "Set up Foundry fuzz and invariant suites."}, {"label": "Works Asia hours", "status": "met", "evidence": "Singapore, UTC+8."}], "deal": []}, {"id": "P-011", "name": "Nguyen Minh Khoa", "location": "Ho Chi Minh City", "day": 1, "sources": ["Professional network", "Code hosting site", "Web3 community board"], "score": 87, "verdict": "advance", "reason": "Five years of Solidity and a live, audited AMM he helped write, in a good time zone.", "check": "Ask about fuzz and invariant testing and any lending experience.", "nice": ["Security or audit background", "Open source work others use"], "criteria": [{"label": "4+ years of Solidity", "status": "met", "evidence": "3 years Core Developer plus 2 years Solidity Developer."}, {"label": "Shipped audited contracts to mainnet", "status": "met", "evidence": "Wrote swap router and fee module; AMM live since 2023 with three audits."}, {"label": "DeFi protocol experience", "status": "met", "evidence": "Core dev on Lotus Swap, a concentrated liquidity AMM."}, {"label": "Serious testing practice", "status": "partial", "evidence": "Foundry and Hardhat listed, \"Prefer Foundry\"; no fuzz or invariant evidence."}, {"label": "Works Asia hours", "status": "met", "evidence": "Ho Chi Minh City, UTC+7; open to Singapore time."}], "deal": []}, {"id": "P-013", "name": "Grace Wanjiru", "location": "Singapore", "day": 1, "sources": ["Professional network", "Code hosting site"], "score": 84, "verdict": "advance", "reason": "Singapore based with four years of Solidity and a live audited lending protocol; testing depth is the open point.", "check": "Ask about fuzz and invariant testing experience.", "nice": ["Lending protocol experience in particular"], "criteria": [{"label": "4+ years of Solidity", "status": "met", "evidence": "\"Four years of Solidity\": 3 at Tembusu Credit, 1 at Savanna Labs."}, {"label": "Shipped audited contracts to mainnet", "status": "met", "evidence": "Lending protocol \"Mainnet since 2024, audited.\" Wrote its contracts."}, {"label": "DeFi protocol experience", "status": "met", "evidence": "Undercollateralised lending protocol at Tembusu Credit."}, {"label": "Serious testing practice", "status": "partial", "evidence": "Mostly Hardhat, \"started moving our tests to Foundry\"; no fuzz mentioned."}, {"label": "Works Asia hours", "status": "met", "evidence": "Based in Singapore, UTC+8."}], "deal": []}, {"id": "P-025", "name": "Park Ji-ho", "location": "Seoul", "day": 1, "sources": ["Code hosting site", "Web3 community board"], "score": 84, "verdict": "advance", "reason": "Strong fit: five years of Solidity, audited mainnet staking contracts, UTC+9 and short notice, with testing depth still to confirm.", "check": "Ask about fuzz and invariant testing on the staking contracts.", "nice": ["Open source work others use"], "criteria": [{"label": "4+ years of Solidity", "status": "met", "evidence": "Five years writing Solidity, the last three on a liquid staking protocol"}, {"label": "Shipped audited contracts to mainnet", "status": "met", "evidence": "hanriver-lst: Mainnet, audited; intro says protocol is live and audited"}, {"label": "DeFi protocol experience", "status": "met", "evidence": "Liquid staking token and withdrawal queue, three years on a staking protocol"}, {"label": "Serious testing practice", "status": "partial", "evidence": "Intro says Foundry and Hardhat both fine; no fuzz or invariant work shown"}, {"label": "Works Asia hours", "status": "met", "evidence": "Seoul, UTC+9, wants Asia time zone roles"}], "deal": []}, {"id": "P-010", "name": "Daniel Okafor-Tan", "location": "Kuala Lumpur", "day": 1, "sources": ["Professional network", "Code hosting site"], "score": 81, "verdict": "hold", "reason": "Ex auditor who now ships audited mainnet perps in Asia hours; about three years of build time in Solidity.", "check": "Confirm interest in moving, since he is not open to work.", "nice": ["Security or audit background", "Rust", "Open source work others use"], "criteria": [{"label": "4+ years of Solidity", "status": "partial", "evidence": "4 years auditing, 3 years building as Senior Protocol Engineer; Solidity first."}, {"label": "Shipped audited contracts to mainnet", "status": "met", "evidence": "varuna-perps: \"Mainnet, audited by two firms.\" He writes the contracts."}, {"label": "DeFi protocol experience", "status": "met", "evidence": "Built a perpetual futures engine at Varuna Markets."}, {"label": "Serious testing practice", "status": "partial", "evidence": "Foundry and formal verification listed as skills; no fuzz or invariant work described."}, {"label": "Works Asia hours", "status": "met", "evidence": "Kuala Lumpur, UTC+8."}], "deal": []}, {"id": "P-015", "name": "Dewi Putri", "location": "Tokyo", "day": 1, "sources": ["Professional network"], "score": 72, "verdict": "hold", "reason": "Four years of Solidity with an audited mainnet system in range, but the work is governance, not core DeFi lending.", "check": "Probe depth of DeFi protocol work and testing; she is not open to work.", "nice": [], "criteria": [{"label": "4+ years of Solidity", "status": "met", "evidence": "4 years as Smart Contract Engineer at Rattan Network."}, {"label": "Shipped audited contracts to mainnet", "status": "met", "evidence": "Governance and treasury contracts on mainnet, one audit."}, {"label": "DeFi protocol experience", "status": "partial", "evidence": "DAO governance and treasury contracts; no lending, AMM or vault work."}, {"label": "Serious testing practice", "status": "partial", "evidence": "Foundry listed as a skill; no practice described."}, {"label": "Works Asia hours", "status": "met", "evidence": "Tokyo, UTC+9."}], "deal": []}, {"id": "P-012", "name": "Tomás Ferreira", "location": "Lisbon", "day": 1, "sources": ["Professional network", "Code hosting site"], "score": 69, "verdict": "hold", "reason": "Strongest technical fit on lending, but he works European hours and will not relocate, so the time zone must-have fails.", "check": "Ask if he would shift to Asia hours.", "nice": ["Lending protocol experience in particular", "Open source work others use"], "criteria": [{"label": "4+ years of Solidity", "status": "met", "evidence": "\"Seven years of Solidity, lending and stablecoin contracts on mainnet.\""}, {"label": "Shipped audited contracts to mainnet", "status": "met", "evidence": "atlantico-core: stablecoin and lending contracts, audited, on mainnet."}, {"label": "DeFi protocol experience", "status": "met", "evidence": "Lending and stablecoin contracts at Atlântico Finance."}, {"label": "Serious testing practice", "status": "partial", "evidence": "Foundry and formal verification listed; no fuzz or invariant detail."}, {"label": "Works Asia hours", "status": "missing", "evidence": "Lisbon, UTC+0, \"I work European hours\"; not relocating."}], "deal": []}, {"id": "P-004", "name": "Farah Iskandar", "location": "Jakarta", "day": 1, "sources": ["Professional network", "Code hosting site"], "score": 60, "verdict": "hold", "reason": "Strongest technical match with audited mainnet vault work, but the 17 week notice period breaks the 12 week limit.", "check": "Is the 17 week notice negotiable or buyable?", "nice": [], "criteria": [{"label": "4+ years of Solidity", "status": "met", "evidence": "Six years in Solidity across Nusa Vaults and Batik Chain"}, {"label": "Shipped audited contracts to mainnet", "status": "met", "evidence": "Yield vaults and strategy contracts, all on mainnet and audited"}, {"label": "DeFi protocol experience", "status": "met", "evidence": "ERC-4626 vaults and strategies at Nusa Vaults"}, {"label": "Serious testing practice", "status": "partial", "evidence": "Foundry and Hardhat listed, no fuzz or invariant detail"}, {"label": "Works Asia hours", "status": "met", "evidence": "Jakarta, UTC+7"}], "deal": [{"label": "Notice period over 12 weeks", "evidence": "Retention contract, notice period four months (17 weeks)"}]}, {"id": "P-026", "name": "Marcus Wee", "location": "Singapore", "day": 1, "sources": ["Code hosting site", "Web3 community board"], "score": 60, "verdict": "hold", "reason": "Technically strong and local, but his SGD 22k minimum is far above the SGD 16k band ceiling.", "check": "Confirm whether the SGD 22k base is firm or flexible with tokens.", "nice": ["Open source work others use"], "criteria": [{"label": "4+ years of Solidity", "status": "met", "evidence": "Six years of Solidity, currently senior on a stable swap AMM"}, {"label": "Shipped audited contracts to mainnet", "status": "met", "evidence": "pandan-dex: Stable swap AMM. Mainnet, audited."}, {"label": "DeFi protocol experience", "status": "met", "evidence": "Senior on a stable swap AMM"}, {"label": "Serious testing practice", "status": "partial", "evidence": "Foundry user; no fuzz or invariant work mentioned"}, {"label": "Works Asia hours", "status": "met", "evidence": "Singapore, UTC+8"}], "deal": [{"label": "Asking pay well above the band", "evidence": "Open to offers only above SGD 22k a month base; band tops at 16k"}]}, {"id": "P-022", "name": "Aiko Pham", "location": "Kuala Lumpur", "day": 1, "sources": ["Professional network"], "score": 58, "verdict": "hold", "reason": "Real audited mainnet work and available fast, but only 3.5 years and governance rather than DeFi lending experience.", "check": "Ask about testing depth and any exposure to lending or vault logic.", "nice": [], "criteria": [{"label": "4+ years of Solidity", "status": "partial", "evidence": "3.5 years as Smart Contract Engineer at Frangipani Labs"}, {"label": "Shipped audited contracts to mainnet", "status": "met", "evidence": "DAO governance and treasury contracts \"on mainnet, one audit\""}, {"label": "DeFi protocol experience", "status": "partial", "evidence": "Governance and treasury contracts, not lending, AMM or vaults"}, {"label": "Serious testing practice", "status": "unknown", "evidence": "Foundry listed as a skill, no fuzz or invariant work described"}, {"label": "Works Asia hours", "status": "met", "evidence": "Kuala Lumpur, UTC+8, open to work"}], "deal": []}, {"id": "P-009", "name": "Tran Quoc Anh", "location": "Da Nang", "day": 1, "sources": ["Professional network", "Code hosting site"], "score": 50, "verdict": "hold", "reason": "Strong Rust DeFi builder on Solana, but he has no Solidity at all, so he fails the core requirement.", "check": "", "nice": ["Rust", "Open source work others use"], "criteria": [{"label": "4+ years of Solidity", "status": "missing", "evidence": "\"I have not worked with the EVM or Solidity.\""}, {"label": "Shipped audited contracts to mainnet", "status": "unknown", "evidence": "Built Solana programs in Rust; no mention of mainnet launch or outside audit."}, {"label": "DeFi protocol experience", "status": "met", "evidence": "Built an order book DEX and a lending market on Solana."}, {"label": "Serious testing practice", "status": "unknown", "evidence": "No testing tools or practice mentioned."}, {"label": "Works Asia hours", "status": "met", "evidence": "Da Nang, UTC+7."}], "deal": []}, {"id": "P-001", "name": "Ploy Wijaya", "location": "Kuala Lumpur", "day": 1, "sources": ["Professional network", "Code hosting site"], "score": 49, "verdict": "hold", "reason": "Solid four years of Solidity but all NFT work, with no DeFi experience and no evidence of audited mainnet lending-grade contracts.", "check": "Were the NFT contracts audited and live on mainnet?", "nice": [], "criteria": [{"label": "4+ years of Solidity", "status": "met", "evidence": "NFT Smart Contract Developer at Banyan Chain, 4.0 years, Solidity and Hardhat"}, {"label": "Shipped audited contracts to mainnet", "status": "unknown", "evidence": "Repo and profile do not say if contracts are on mainnet or audited"}, {"label": "DeFi protocol experience", "status": "missing", "evidence": "Work is NFT marketplaces and minting contracts, no DeFi protocol"}, {"label": "Serious testing practice", "status": "partial", "evidence": "Hardhat listed as a skill, no tests or fuzzing shown"}, {"label": "Works Asia hours", "status": "met", "evidence": "Kuala Lumpur, UTC+8"}], "deal": []}, {"id": "P-014", "name": "Siddharth Rao", "location": "Bengaluru", "day": 1, "sources": ["Professional network"], "score": 48, "verdict": "hold", "reason": "Experienced auditor, but he has never shipped his own contracts, which this role requires.", "check": "", "nice": ["Security or audit background"], "criteria": [{"label": "4+ years of Solidity", "status": "partial", "evidence": "Five years reviewing Solidity; writing production code is not shown."}, {"label": "Shipped audited contracts to mainnet", "status": "missing", "evidence": "\"I have never shipped my own production protocol.\""}, {"label": "DeFi protocol experience", "status": "partial", "evidence": "60+ audits for DeFi teams, but no hands-on protocol build."}, {"label": "Serious testing practice", "status": "partial", "evidence": "Foundry and fuzz testing listed, used for audits."}, {"label": "Works Asia hours", "status": "met", "evidence": "Bengaluru, UTC+5.5."}], "deal": []}, {"id": "P-027", "name": "@dewihassa52", "location": "Ho Chi Minh City", "day": 1, "sources": ["Code hosting site"], "score": 39, "verdict": "reject", "reason": "Thin profile: only client token and vesting work, with no evidence of years, audits, testing or core DeFi protocol experience.", "check": "Ask for years of Solidity and any audited mainnet contracts shipped.", "nice": [], "criteria": [{"label": "4+ years of Solidity", "status": "unknown", "evidence": "Solidity developer; no years stated"}, {"label": "Shipped audited contracts to mainnet", "status": "unknown", "evidence": "Client token launch and vesting contracts; no mainnet or audit mention"}, {"label": "DeFi protocol experience", "status": "partial", "evidence": "Token launch and vesting contracts, not a lending, AMM or vault protocol"}, {"label": "Serious testing practice", "status": "unknown", "evidence": "No testing tools or practice mentioned"}, {"label": "Works Asia hours", "status": "met", "evidence": "Ho Chi Minh City, UTC+7, inside the UTC+5.5 to UTC+9 range"}], "deal": []}, {"id": "P-028", "name": "Somchai Aziz", "location": "Kuala Lumpur", "day": 1, "sources": ["Code hosting site"], "score": 39, "verdict": "reject", "reason": "Only GameFi staking work shown, with no evidence of years, audits, testing or serious DeFi protocol depth.", "check": "Ask for years of Solidity and whether contracts were audited and live.", "nice": [], "criteria": [{"label": "4+ years of Solidity", "status": "unknown", "evidence": "Smart Contract Developer; no years stated"}, {"label": "Shipped audited contracts to mainnet", "status": "unknown", "evidence": "GameFi reward and staking contracts; no mainnet or audit mention"}, {"label": "DeFi protocol experience", "status": "partial", "evidence": "GameFi reward and staking contracts, not core DeFi lending or AMM"}, {"label": "Serious testing practice", "status": "unknown", "evidence": "No testing tools or practice mentioned"}, {"label": "Works Asia hours", "status": "met", "evidence": "Kuala Lumpur, UTC+8, inside the required range"}], "deal": []}, {"id": "P-002", "name": "Priya Nair", "location": "Singapore", "day": 1, "sources": ["Professional network", "Code hosting site", "Web3 community board"], "score": 36, "verdict": "reject", "reason": "Promising junior with a lending prototype, but 18 months of experience and no mainnet or audit work is far below a senior bar.", "check": "", "nice": [], "criteria": [{"label": "4+ years of Solidity", "status": "missing", "evidence": "Eighteen months of Solidity"}, {"label": "Shipped audited contracts to mainnet", "status": "missing", "evidence": "Nothing on mainnet yet, first launch is next quarter"}, {"label": "DeFi protocol experience", "status": "partial", "evidence": "Small lending prototype, testnet only, hackathon wins"}, {"label": "Serious testing practice", "status": "partial", "evidence": "Foundry listed as a skill, no test evidence shown"}, {"label": "Works Asia hours", "status": "met", "evidence": "Singapore, UTC+8"}], "deal": []}, {"id": "P-007", "name": "Ravi Ng", "location": "Kuala Lumpur", "day": 1, "sources": ["Professional network"], "score": 35, "verdict": "reject", "reason": "Front end focused Web3 developer with limited contract work, not a senior core contracts engineer.", "check": "", "nice": [], "criteria": [{"label": "4+ years of Solidity", "status": "missing", "evidence": "3.5 years mostly dApp front ends with some contract work"}, {"label": "Shipped audited contracts to mainnet", "status": "unknown", "evidence": "No mention of shipped or audited contracts"}, {"label": "DeFi protocol experience", "status": "partial", "evidence": "Works at Typhoon Swap, but on dApp front ends"}, {"label": "Serious testing practice", "status": "unknown", "evidence": "No testing tools or practice mentioned"}, {"label": "Works Asia hours", "status": "met", "evidence": "Kuala Lumpur, UTC+8"}], "deal": []}, {"id": "P-017", "name": "Min-jun Gunawan", "location": "Kuala Lumpur", "day": 1, "sources": ["Professional network", "Web3 community board"], "score": 35, "verdict": "reject", "reason": "Three years of NFT-focused Solidity with no DeFi work and no audit evidence, so well short of the core lending role.", "check": "Ask whether any contracts shipped to mainnet with an outside audit.", "nice": [], "criteria": [{"label": "4+ years of Solidity", "status": "partial", "evidence": "3 years as NFT Smart Contract Developer; no other Solidity roles listed"}, {"label": "Shipped audited contracts to mainnet", "status": "unknown", "evidence": "No mention of mainnet launches or outside audits"}, {"label": "DeFi protocol experience", "status": "missing", "evidence": "Work is NFT marketplaces and minting contracts, not DeFi"}, {"label": "Serious testing practice", "status": "unknown", "evidence": "Hardhat appears only as a skill keyword, no testing work described"}, {"label": "Works Asia hours", "status": "met", "evidence": "Kuala Lumpur, UTC+8, open to new roles in Asia"}], "deal": []}, {"id": "P-020", "name": "Bao Wong", "location": "Jakarta", "day": 1, "sources": ["Professional network"], "score": 35, "verdict": "reject", "reason": "Two and a half years on GameFi staking contracts, short on years and with no audit or mainnet evidence.", "check": "Ask if the staking contracts are live and were audited.", "nice": [], "criteria": [{"label": "4+ years of Solidity", "status": "missing", "evidence": "2.5 years as Smart Contract Developer at Lantern Labs"}, {"label": "Shipped audited contracts to mainnet", "status": "unknown", "evidence": "No mention of mainnet deployment or audits"}, {"label": "DeFi protocol experience", "status": "partial", "evidence": "GameFi reward and staking contracts, not a core DeFi protocol"}, {"label": "Serious testing practice", "status": "unknown", "evidence": "Hardhat listed as a skill, no testing practice described"}, {"label": "Works Asia hours", "status": "met", "evidence": "Jakarta, UTC+7, within UTC+5.5 to UTC+9"}], "deal": []}, {"id": "P-030", "name": "Jun Menon", "location": "Bangkok", "day": 1, "sources": ["Web3 community board"], "score": 35, "verdict": "reject", "reason": "NFT specialist with 3.5 years and no DeFi protocol work, so a weak match for core lending contracts.", "check": "Ask about any lending, AMM or vault contracts they have written.", "nice": [], "criteria": [{"label": "4+ years of Solidity", "status": "partial", "evidence": "3.5 years on NFT marketplaces and minting contracts, under four"}, {"label": "Shipped audited contracts to mainnet", "status": "unknown", "evidence": "NFT marketplace and minting contracts; no mainnet or audit mention"}, {"label": "DeFi protocol experience", "status": "missing", "evidence": "Only NFT marketplaces and minting contracts, no DeFi protocol work"}, {"label": "Serious testing practice", "status": "unknown", "evidence": "No testing tools or practice mentioned"}, {"label": "Works Asia hours", "status": "met", "evidence": "Bangkok, UTC+7, open to roles in Asia"}], "deal": []}, {"id": "P-006", "name": "Bao Dang", "location": "Bengaluru", "day": 1, "sources": ["Professional network"], "score": 31, "verdict": "reject", "reason": "Only 2.5 years of Solidity, mostly token and vesting contracts, short of the experience and DeFi depth needed.", "check": "", "nice": [], "criteria": [{"label": "4+ years of Solidity", "status": "missing", "evidence": "Solidity Developer at Frangipani Labs, 2.5 years"}, {"label": "Shipped audited contracts to mainnet", "status": "unknown", "evidence": "Client token launch and vesting contracts, deployment and audit not stated"}, {"label": "DeFi protocol experience", "status": "missing", "evidence": "Token launch and vesting contracts, no lending, AMM or vault work"}, {"label": "Serious testing practice", "status": "partial", "evidence": "Hardhat listed as a skill, no testing detail"}, {"label": "Works Asia hours", "status": "met", "evidence": "Bengaluru, UTC+5.5"}], "deal": []}, {"id": "P-008", "name": "Arif Kato", "location": "Hong Kong", "day": 1, "sources": ["Professional network", "Code hosting site"], "score": 31, "verdict": "reject", "reason": "Enterprise permissioned chain engineer with Java and Hyperledger focus, and no evidence of public DeFi or audited mainnet Solidity.", "check": "", "nice": [], "criteria": [{"label": "4+ years of Solidity", "status": "partial", "evidence": "5 years on permissioned chains; one Solidity repo, Solidity years unclear"}, {"label": "Shipped audited contracts to mainnet", "status": "missing", "evidence": "Permissioned chain integrations for a bank, no public mainnet contracts"}, {"label": "DeFi protocol experience", "status": "missing", "evidence": "Bank permissioned chain integration work, no DeFi protocol"}, {"label": "Serious testing practice", "status": "unknown", "evidence": "No testing tools or practice mentioned"}, {"label": "Works Asia hours", "status": "met", "evidence": "Hong Kong, UTC+8"}], "deal": []}, {"id": "P-018", "name": "Kenji Hassan", "location": "Taipei", "day": 1, "sources": ["Professional network", "Code hosting site", "Web3 community board"], "score": 31, "verdict": "reject", "reason": "Only two years of Solidity, nothing live on mainnet and no audit, so too junior for owning core lending contracts.", "check": "Ask how much of the forked code they wrote versus copied.", "nice": [], "criteria": [{"label": "4+ years of Solidity", "status": "missing", "evidence": "2 years as DeFi Developer at Monsoon DAO, under the 4 year bar"}, {"label": "Shipped audited contracts to mainnet", "status": "missing", "evidence": "Yield aggregator fork is on a testnet, mainnet launch only planned"}, {"label": "DeFi protocol experience", "status": "partial", "evidence": "Yield aggregator fork on testnet, a fork rather than own design"}, {"label": "Serious testing practice", "status": "unknown", "evidence": "Foundry listed as a skill, no tests or fuzzing described"}, {"label": "Works Asia hours", "status": "met", "evidence": "Taipei, UTC+8, open to new roles in Asia"}], "deal": []}, {"id": "P-019", "name": "Hiroshi Tanabe", "location": "Tokyo", "day": 1, "sources": ["Professional network"], "score": 31, "verdict": "reject", "reason": "Strong backend engineer new to Solidity, with 1.5 years and no DeFi, so not yet senior enough for this role.", "check": "Confirm what he wrote in the audited contracts and his interest.", "nice": [], "criteria": [{"label": "4+ years of Solidity", "status": "missing", "evidence": "Writes Solidity for about 18 months; earlier 10 years were Java and Go"}, {"label": "Shipped audited contracts to mainnet", "status": "partial", "evidence": "\"One contract set on mainnet, one audit\"; own authorship not stated"}, {"label": "DeFi protocol experience", "status": "missing", "evidence": "Tokenisation team in payments, no lending, AMM or vault work"}, {"label": "Serious testing practice", "status": "unknown", "evidence": "Hardhat listed as a skill, no testing practice described"}, {"label": "Works Asia hours", "status": "met", "evidence": "Tokyo, UTC+9, inside the allowed range"}], "deal": []}, {"id": "P-029", "name": "Thanh Le", "location": "Bangkok", "day": 1, "sources": ["Web3 community board"], "score": 31, "verdict": "reject", "reason": "Too junior: 2.5 years and nothing live on mainnet or audited, so two must-haves are clearly not met.", "check": "Confirm whether any contracts they wrote have reached mainnet.", "nice": [], "criteria": [{"label": "4+ years of Solidity", "status": "missing", "evidence": "2.5 years as a DeFi developer, below the four year bar"}, {"label": "Shipped audited contracts to mainnet", "status": "missing", "evidence": "Yield aggregator fork on a testnet, mainnet launch only planned"}, {"label": "DeFi protocol experience", "status": "partial", "evidence": "Worked on a yield aggregator fork, a fork rather than own design"}, {"label": "Serious testing practice", "status": "unknown", "evidence": "No testing tools or practice mentioned"}, {"label": "Works Asia hours", "status": "met", "evidence": "Bangkok, UTC+7, open to roles in Asia"}], "deal": []}, {"id": "P-005", "name": "Kevin Lim", "location": "Singapore", "day": 1, "sources": ["Professional network"], "score": 30, "verdict": "reject", "reason": "Profile is keyword heavy with a marketing career and courses, and shows no engineering work on real contracts.", "check": "", "nice": [], "criteria": [{"label": "4+ years of Solidity", "status": "missing", "evidence": "Experience is Web3 Evangelist 1 year and Marketing Executive 5 years"}, {"label": "Shipped audited contracts to mainnet", "status": "unknown", "evidence": "No contracts or repos shown, only skill keywords"}, {"label": "DeFi protocol experience", "status": "unknown", "evidence": "DeFi, AMM, lending listed as keywords with no work behind them"}, {"label": "Serious testing practice", "status": "unknown", "evidence": "Foundry and Hardhat listed, no projects shown"}, {"label": "Works Asia hours", "status": "met", "evidence": "Singapore, UTC+8"}], "deal": []}, {"id": "P-021", "name": "Aiko Hassan", "location": "Tokyo", "day": 1, "sources": ["Professional network"], "score": 30, "verdict": "reject", "reason": "Mainly a front end Web3 developer with light contract exposure, not a senior Solidity engineer.", "check": "", "nice": [], "criteria": [{"label": "4+ years of Solidity", "status": "missing", "evidence": "Full stack role with \"some contract work\"; Solidity is not the main job"}, {"label": "Shipped audited contracts to mainnet", "status": "unknown", "evidence": "No mention of mainnet contracts or audits"}, {"label": "DeFi protocol experience", "status": "unknown", "evidence": "Works on dApp front ends, no protocol work stated"}, {"label": "Serious testing practice", "status": "unknown", "evidence": "No testing tools or practice listed"}, {"label": "Works Asia hours", "status": "met", "evidence": "Tokyo, UTC+9, inside the allowed range"}], "deal": []}, {"id": "P-023", "name": "Bao Kato", "location": "Jakarta", "day": 1, "sources": ["Professional network", "Code hosting site"], "score": 26, "verdict": "reject", "reason": "Two and a half years of token and vesting work for clients, with no DeFi or audit evidence.", "check": "", "nice": [], "criteria": [{"label": "4+ years of Solidity", "status": "missing", "evidence": "2.5 years as Solidity Developer at Tigerlily Protocol"}, {"label": "Shipped audited contracts to mainnet", "status": "unknown", "evidence": "Client token launch contracts, no mainnet or audit stated"}, {"label": "DeFi protocol experience", "status": "missing", "evidence": "Token launch and vesting contracts, not a DeFi protocol"}, {"label": "Serious testing practice", "status": "unknown", "evidence": "Hardhat listed as a skill, no testing practice described"}, {"label": "Works Asia hours", "status": "met", "evidence": "Jakarta, UTC+7, within UTC+5.5 to UTC+9"}], "deal": []}, {"id": "P-003", "name": "Jun Pham", "location": "Taipei", "day": 1, "sources": ["Professional network"], "score": 22, "verdict": "reject", "reason": "Enterprise Java and Hyperledger background with Solidity as a keyword only, and under four years of blockchain work overall.", "check": "", "nice": [], "criteria": [{"label": "4+ years of Solidity", "status": "missing", "evidence": "3.5 years total, on permissioned chain integrations; Solidity only a listed skill"}, {"label": "Shipped audited contracts to mainnet", "status": "missing", "evidence": "Permissioned bank chain work, no public mainnet contracts shown"}, {"label": "DeFi protocol experience", "status": "missing", "evidence": "Bank permissioned chain integrations, no DeFi protocol work"}, {"label": "Serious testing practice", "status": "unknown", "evidence": "No testing tools or practice mentioned"}, {"label": "Works Asia hours", "status": "met", "evidence": "Taipei, UTC+8"}], "deal": []}, {"id": "P-032", "name": "Rizal Hakim", "location": "Kuala Lumpur", "day": 2, "sources": ["Professional network", "Code hosting site"], "score": 90, "verdict": "advance", "reason": "Five years of Solidity, audited mainnet options protocol, Foundry with invariant tests, and based in Asia hours. Strong match.", "check": "Confirm start date, since the profile says open to work from January.", "nice": [], "criteria": [{"label": "4+ years of Solidity", "status": "met", "evidence": "Five years of Solidity across Kinabalu Options (3) and Selat Labs (2)"}, {"label": "Shipped audited contracts to mainnet", "status": "met", "evidence": "\"Mainnet, audited by two firms\""}, {"label": "DeFi protocol experience", "status": "met", "evidence": "Last three years on an on-chain options protocol with vaults and settlement"}, {"label": "Serious testing practice", "status": "met", "evidence": "\"Foundry all the way\"; skills list invariant testing"}, {"label": "Works Asia hours", "status": "met", "evidence": "Kuala Lumpur, UTC+8"}], "deal": []}, {"id": "P-034", "name": "Yuki Arai", "location": "Osaka", "day": 2, "sources": ["Code hosting site", "Web3 community board"], "score": 40, "verdict": "reject", "reason": "Right time zone, but only three years of Solidity, testnet only, and no DeFi or audit experience yet.", "check": "Ask about testing approach and any contracts that went through an audit.", "nice": [], "criteria": [{"label": "4+ years of Solidity", "status": "partial", "evidence": "Three years of Solidity, short of the 4 year minimum"}, {"label": "Shipped audited contracts to mainnet", "status": "missing", "evidence": "\"Testnet only so far\""}, {"label": "DeFi protocol experience", "status": "partial", "evidence": "Cross-chain messaging contracts, not a lending, AMM or vault protocol"}, {"label": "Serious testing practice", "status": "unknown", "evidence": "No testing tools or practice mentioned"}, {"label": "Works Asia hours", "status": "met", "evidence": "Osaka, UTC+9"}], "deal": []}, {"id": "P-031", "name": "Anjali Choi", "location": "Seoul", "day": 2, "sources": ["Professional network", "Web3 community board"], "score": 35, "verdict": "reject", "reason": "Mainly a Go infrastructure engineer with only occasional Solidity, so she lacks the core contract experience this role needs.", "check": "Ask how much Solidity she has actually shipped to mainnet.", "nice": [], "criteria": [{"label": "4+ years of Solidity", "status": "missing", "evidence": "3.5 years on bridge relayers in Go with occasional Solidity"}, {"label": "Shipped audited contracts to mainnet", "status": "unknown", "evidence": "No mention of shipped or audited contracts"}, {"label": "DeFi protocol experience", "status": "partial", "evidence": "Bridge relayers, not a lending, AMM, perps, staking or vault protocol"}, {"label": "Serious testing practice", "status": "unknown", "evidence": "No Foundry, Hardhat or fuzz testing mentioned"}, {"label": "Works Asia hours", "status": "met", "evidence": "Seoul, UTC+9, open to new roles in Asia"}], "deal": []}, {"id": "P-033", "name": "@sitipham95", "location": "Singapore", "day": 2, "sources": ["Code hosting site"], "score": 35, "verdict": "reject", "reason": "Singapore based but the profile shows mostly Go bridge work with occasional Solidity and gives no evidence of audited mainnet or DeFi work.", "check": "Ask for years of Solidity and any audited mainnet contracts.", "nice": [], "criteria": [{"label": "4+ years of Solidity", "status": "missing", "evidence": "Bio: bridge relayers in go with occasional solidity; no years stated"}, {"label": "Shipped audited contracts to mainnet", "status": "unknown", "evidence": "Repo is a Solidity contracts repo but no mainnet or audit info"}, {"label": "DeFi protocol experience", "status": "partial", "evidence": "Bridge relayer work, not a lending, AMM or vault protocol"}, {"label": "Serious testing practice", "status": "unknown", "evidence": "No testing tools or practice shown"}, {"label": "Works Asia hours", "status": "met", "evidence": "Location Singapore"}], "deal": []}], "shortlist": [{"rank": 1, "id": "P-024", "name": "Aditi Raman", "location": "Singapore", "score": 96, "day": 1, "reason": "Meets every must-have with audited lending contracts on mainnet and public invariant testing tooling; clearly the strongest fit.", "check": "Not open to work; confirm interest, pay expectations and 4 week notice.", "channel": "Professional network", "draft": "Hi Aditi, I came across tidepool-core and the foundry-invariants-kit, and the focus on boring, readable Solidity stood out. I'm recruiting for a Singapore DeFi infrastructure team that needs a senior smart contract engineer to own its core lending contracts, from design through audits with outside firms. Your audited lending work and invariant testing fit that closely. Hybrid in Singapore, with remote fine in Asia time zones. Could we speak for 20 minutes this week? Jamie", "sent": "Hi Aditi, I came across tidepool-core and the foundry-invariants-kit, and the focus on boring, readable Solidity stood out. I'm recruiting for a Singapore DeFi infrastructure team that needs a senior smart contract engineer to own its core lending contracts, from design through audits with outside firms. Your audited lending work and invariant testing fit that closely. Hybrid in Singapore, with remote fine in Asia time zones. Could we speak for 20 minutes this week? Jamie", "inserted": null, "decision": {"id": "P-024", "name": "Aditi Raman", "status": "approved", "note": "Approved as drafted"}, "reply": {"id": "P-024", "name": "Aditi Raman", "kind": "interested", "text": "Thanks Jamie. I am not actively looking, but lending is exactly my area. Happy to talk Thursday after 4pm."}}, {"rank": 2, "id": "P-016", "name": "Chua Mei Ling", "location": "Singapore", "score": 90, "day": 1, "reason": "Meets every must-have: Singapore based, owns an audited mainnet margin engine and runs fuzz and invariant testing.", "check": "Confirm she can lead design at senior level and her pay expectation.", "channel": "Professional network", "draft": "Hi Mei Ling, I noticed you own the margin engine at Strait Perps and set up its Foundry fuzz and invariant suites. I'm recruiting for a Singapore DeFi infrastructure team that needs a senior smart contract engineer to own its core lending contracts, including the design work. Your audited mainnet experience and testing habits fit well. The role is hybrid in Singapore. Could we have a 20 minute call this week? Jamie", "sent": "Hi Mei Ling, I noticed you own the margin engine at Strait Perps and set up its Foundry fuzz and invariant suites. I'm recruiting for a Singapore DeFi infrastructure team that needs a senior smart contract engineer to own its core lending contracts, including the design work. Your audited mainnet experience and testing habits fit well. The role is hybrid in Singapore. Could we have a 20 minute call this week? Jamie", "inserted": null, "decision": {"id": "P-016", "name": "Chua Mei Ling", "status": "approved", "note": "Approved as drafted"}, "reply": null}, {"rank": 3, "id": "P-011", "name": "Nguyen Minh Khoa", "location": "Ho Chi Minh City", "score": 87, "day": 1, "reason": "Five years of Solidity and a live, audited AMM he helped write, in a good time zone.", "check": "Ask about fuzz and invariant testing and any lending experience.", "channel": "Professional network", "draft": "Hi Khoa, I read about your work on the swap router and fee module at Lotus Swap, and the three top 10 audit contest finishes. I'm recruiting for a Singapore DeFi infrastructure team that needs a senior smart contract engineer to own its core lending contracts and work with outside auditors. Your audited, live protocol experience fits. Remote within Asia time zones is fine. Could we have a 20 minute call this week? Jamie", "sent": "Hi Khoa, I read about your work on the swap router and fee module at Lotus Swap, and the three top 10 audit contest finishes. I'm recruiting for a Singapore DeFi infrastructure team that needs a senior smart contract engineer to own its core lending contracts and work with outside auditors. Your audited, live protocol experience fits. Remote within Asia time zones is fine. The package also includes a token grant on top of base pay. Could we have a 20 minute call this week? Jamie", "inserted": "The package also includes a token grant on top of base pay.", "decision": {"id": "P-011", "name": "Nguyen Minh Khoa", "status": "approved after edit", "note": "Recruiter added a line about the token grant"}, "reply": {"id": "P-011", "name": "Nguyen Minh Khoa", "kind": "question", "text": "Sounds interesting. Can you share the base range, and is remote from Ho Chi Minh City really fine?"}}, {"rank": 4, "id": "P-013", "name": "Grace Wanjiru", "location": "Singapore", "score": 84, "day": 1, "reason": "Singapore based with four years of Solidity and a live audited lending protocol; testing depth is the open point.", "check": "Ask about fuzz and invariant testing experience.", "channel": "Professional network", "draft": "Hi Grace, I saw your four years of Solidity on the Tembusu Credit lending protocol, live on mainnet since 2024 and audited. I'm recruiting for a Singapore DeFi infrastructure team that needs a senior smart contract engineer to own its core lending contracts. Your lending background fits, and the role involves working with outside auditors. It is hybrid in Singapore. Could we have a 20 minute call this week? Jamie", "sent": "Hi Grace, I saw your four years of Solidity on the Tembusu Credit lending protocol, live on mainnet since 2024 and audited. I'm recruiting for a Singapore DeFi infrastructure team that needs a senior smart contract engineer to own its core lending contracts. Your lending background fits, and the role involves working with outside auditors. It is hybrid in Singapore. Could we have a 20 minute call this week? Jamie", "inserted": null, "decision": {"id": "P-013", "name": "Grace Wanjiru", "status": "approved", "note": "Approved as drafted"}, "reply": {"id": "P-013", "name": "Grace Wanjiru", "kind": "interested", "text": "Yes, I would like to hear more. Any time Wednesday works."}}, {"rank": 5, "id": "P-025", "name": "Park Ji-ho", "location": "Seoul", "score": 84, "day": 1, "reason": "Strong fit: five years of Solidity, audited mainnet staking contracts, UTC+9 and short notice, with testing depth still to confirm.", "check": "Ask about fuzz and invariant testing on the staking contracts.", "channel": "Web3 community board", "draft": "Hi Ji-ho, I read your note on the board about three years on a live, audited liquid staking protocol, and your hanriver-lst withdrawal queue caught my eye. I'm recruiting for a Singapore DeFi infrastructure team that needs a senior smart contract engineer to own its core lending contracts. Your audited mainnet Solidity fits well, and remote within Asia time zones is fine. Could we have a 20 minute call this week? Jamie", "sent": "Hi Ji-ho, I read your note on the board about three years on a live, audited liquid staking protocol, and your hanriver-lst withdrawal queue caught my eye. I'm recruiting for a Singapore DeFi infrastructure team that needs a senior smart contract engineer to own its core lending contracts. Your audited mainnet Solidity fits well, and remote within Asia time zones is fine. Could we have a 20 minute call this week? Jamie", "inserted": null, "decision": {"id": "P-025", "name": "Park Ji-ho", "status": "skipped", "note": "Recruiter spoke to this person last month. Not looking until Q2."}, "reply": null}, {"rank": 6, "id": "P-032", "name": "Rizal Hakim", "location": "Kuala Lumpur", "score": 90, "day": 2, "reason": "Five years of Solidity, audited mainnet options protocol, Foundry with invariant tests, and based in Asia hours. Strong match.", "check": "Confirm start date, since the profile says open to work from January.", "channel": "Professional network", "draft": "Hi Rizal, I came across your work on Kinabalu Options, especially the invariant testing in Foundry on an options protocol audited by two firms. I'm recruiting for a Singapore DeFi infrastructure team that needs a Senior Smart Contract Engineer to own its core lending contracts, from design to audits. Hybrid in Singapore, with remote fine in Asia time zones. Your audit experience and Asia hours look like a strong fit. Could we have a 20 minute call this week? Jamie", "sent": "Hi Rizal, I came across your work on Kinabalu Options, especially the invariant testing in Foundry on an options protocol audited by two firms. I'm recruiting for a Singapore DeFi infrastructure team that needs a Senior Smart Contract Engineer to own its core lending contracts, from design to audits. Hybrid in Singapore, with remote fine in Asia time zones. Your audit experience and Asia hours look like a strong fit. Could we have a 20 minute call this week? Jamie", "inserted": null, "decision": null, "reply": null}], "sources": [{"label": "Professional network", "read": 48, "matches": 24, "read2": 2, "matches2": 2}, {"label": "Code hosting site", "read": 28, "matches": 16, "read2": 3, "matches2": 3}, {"label": "Web3 community board", "read": 21, "matches": 8, "read2": 2, "matches2": 2}], "logs": {"1": [{"t": 0.0, "step": "brief", "message": "Brief ROLE-0147 accepted: Senior Smart Contract Engineer, 5 must-haves"}, {"t": 0.0, "step": "source", "message": "Professional network: read 48 new profiles, 24 match the search"}, {"t": 0.0, "step": "source", "message": "Code hosting site: read 28 new profiles, 16 match the search"}, {"t": 0.0, "step": "source", "message": "Web3 community board: read 21 new profiles, 8 match the search"}, {"t": 0.0, "step": "merge", "message": "48 matching profiles are 30 new people (18 profiles joined to someone already found)"}, {"t": 0.0, "step": "screen", "message": "Reading 30 people against 5 must-haves in 4 batches"}, {"t": 42.2, "step": "screen", "message": "Screened 30: 5 to advance, 9 on hold, 16 not a fit"}, {"t": 42.2, "step": "shortlist", "message": "5 people added to the shortlist"}, {"t": 79.9, "step": "outreach", "message": "Drafted 5 first messages. None sent. Each one waits for a person to approve it"}, {"t": 79.9, "step": "done", "message": "Day 1 finished in 79.9 seconds. 5 messages are waiting for approval"}], "2": [{"t": 0.0, "step": "brief", "message": "Brief ROLE-0147 accepted: Senior Smart Contract Engineer, 5 must-haves"}, {"t": 0.0, "step": "follow-up", "message": "Yesterday: 4 messages approved (send simulated), 1 skipped. 3 replies so far"}, {"t": 0.0, "step": "source", "message": "Professional network: read 2 new profiles, 2 match the search"}, {"t": 0.0, "step": "source", "message": "Code hosting site: read 3 new profiles, 3 match the search"}, {"t": 0.0, "step": "source", "message": "Web3 community board: read 2 new profiles, 2 match the search"}, {"t": 0.0, "step": "merge", "message": "7 matching profiles are 4 new people (3 profiles joined to someone already found)"}, {"t": 0.0, "step": "screen", "message": "Reading 4 people against 5 must-haves in 1 batches"}, {"t": 29.4, "step": "screen", "message": "Screened 4: 1 to advance, 0 on hold, 3 not a fit"}, {"t": 29.4, "step": "shortlist", "message": "1 person added to the shortlist"}, {"t": 48.0, "step": "outreach", "message": "Drafted 1 first message. None sent. Each one waits for a person to approve it"}, {"t": 48.0, "step": "done", "message": "Day 2 finished in 48.0 seconds. 1 messages are waiting for approval"}]}, "summary": {"1": {"day": 1, "role_id": "ROLE-0147", "title": "Senior Smart Contract Engineer", "seconds": 79.9, "totals": {"profiles_read": 97, "people_found": 30, "screened": 30, "advance": 5, "hold": 9, "reject": 16, "shortlisted": 5, "waiting": 5, "sent": 0, "skipped": 0, "replies": 0, "interested": 0}, "today": {"profiles_read": 97, "matches": 48, "new_people": 30, "screened": 30, "shortlisted": 5, "drafted": 5, "replies": 0}}, "2": {"day": 2, "role_id": "ROLE-0147", "title": "Senior Smart Contract Engineer", "seconds": 48.0, "totals": {"profiles_read": 104, "people_found": 34, "screened": 34, "advance": 6, "hold": 9, "reject": 19, "shortlisted": 6, "waiting": 1, "sent": 4, "skipped": 1, "replies": 3, "interested": 2}, "today": {"profiles_read": 7, "matches": 7, "new_people": 4, "screened": 4, "shortlisted": 1, "drafted": 1, "replies": 3}}}};
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const VERDICT = {advance:'Cleared the bar', hold:'On hold', reject:'Not a fit'};
+const STATUS = {met:'Met', partial:'Partly met', unknown:'Not shown', missing:'Missing'};
+const s1 = D.summary[1], s2 = D.summary[2];
+const day1 = D.people.filter(p => p.day === 1);
+const count = (list, v) => list.filter(p => p.verdict === v).length;
+
+// headline numbers
+const N = {read: s1.totals.profiles_read, screened: s1.totals.screened, short: s1.totals.shortlisted, secs: Math.round(s1.seconds) + ' s'};
+document.querySelectorAll('[data-n]').forEach(e => e.textContent = N[e.dataset.n]);
+
+// funnel
+(() => {
+  const max = s1.today.profiles_read, a = count(day1,'advance'), h = count(day1,'hold'), r = count(day1,'reject');
+  const rows = [
+    ['Profiles read', max, `<i style="width:100%"></i>`, 'Across three sample sources.'],
+    ['Matched the search', s1.today.matches, `<i style="width:${s1.today.matches/max*100}%"></i>`, 'Profiles that mention the right kind of work.'],
+    ['People, after joining duplicates', s1.today.new_people, `<i style="width:${s1.today.new_people/max*100}%"></i>`, 'One record per person, with all their evidence.'],
+    ['Screened against the must-haves', day1.length, `<i style="width:${a/max*100}%"></i><i class="h" style="width:${h/max*100}%"></i><i class="r" style="width:${r/max*100}%"></i>`, `${a} cleared the bar, ${h} on hold, ${r} not a fit.`],
+    ['Shortlisted, with a draft message each', s1.today.drafted, `<i style="width:${s1.today.drafted/max*100}%"></i>`, 'All waiting for a recruiter to approve.'],
+  ];
+  $('#funnel').innerHTML = rows.map(x => `<div class="frow"><span class="name">${x[0]}</span><span class="val">${x[1]}</span><div class="bar">${x[2]}</div><small>${x[3]}</small></div>`).join('');
+})();
+
+// run log
+let logDay = 1, timers = [];
+function drawLog(animate){
+  timers.forEach(clearTimeout); timers = [];
+  const rows = D.logs[logDay];
+  $('#log').innerHTML = rows.map(r => `<div class="lrow${animate?' off':''}"><span class="t">${r.t.toFixed(1)}s</span><span class="s">${esc(r.step)}</span><span class="m">${esc(r.message)}</span></div>`).join('');
+  if (!animate) return;
+  const total = rows[rows.length-1].t || 1, els = [...document.querySelectorAll('#log .lrow')];
+  let last = 0;
+  rows.forEach((r,i) => { last = Math.max(last + 320, r.t/total*5200 + 300); timers.push(setTimeout(() => els[i].classList.remove('off'), last)); });
+}
+document.querySelectorAll('.seg button').forEach(b => b.onclick = () => {
+  logDay = +b.dataset.day;
+  document.querySelectorAll('.seg button').forEach(x => x.setAttribute('aria-pressed', x === b));
+  drawLog(false);
+});
+$('#play').onclick = () => drawLog(!matchMedia('(prefers-reduced-motion: reduce)').matches);
+drawLog(false);
+
+// brief
+(() => {
+  const b = D.brief;
+  $('#brief').innerHTML = `<div>
+    <span class="pill teal">${esc(b.role_id)}</span>
+    <h3 style="font-size:24px;letter-spacing:-.02em;margin-top:10px;line-height:1.2">${esc(b.title)}</h3>
+    <p style="color:var(--muted);margin-top:8px">${esc(b.summary)}</p>
+    <dl class="kv"><dt>Company</dt><dd>${esc(b.hiring_company)}</dd><dt>Location</dt><dd>${esc(b.location)}</dd><dt>Pay band</dt><dd>${esc(b.salary_band)}</dd><dt>Start</dt><dd>${esc(b.start)}</dd><dt>Sent by</dt><dd>${esc(b.submitted_by)}</dd></dl>
+    <div class="label" style="margin-top:20px">Nice to have</div><div class="chips">${b.nice_to_haves.map(n => `<span class="pill plain">${esc(n)}</span>`).join('')}</div>
+    <div class="label" style="margin-top:18px">Deal-breakers</div><div class="chips">${b.deal_breakers.map(n => `<span class="pill reject">${esc(n.label)}</span>`).join('')}</div>
+  </div><div><div class="label">The five must-haves</div><ul class="rules">${b.must_haves.map((m,i) => `<li><span class="n">${i+1}</span><div><b>${esc(m.label)}</b><span>${esc(m.detail)}</span></div></li>`).join('')}</ul></div>`;
+})();
+
+// sources
+(() => {
+  const about = ['Career profiles: jobs, skills, notice period.', 'Public code: projects, activity, what others use.', 'Posts from people who say they are open to roles.'];
+  $('#srcs').innerHTML = D.sources.map((s,i) => `<div class="card pad src"><div class="label">${esc(s.label)}</div><div style="margin-top:8px"><b class="big">${s.read}</b> <span style="color:var(--muted)">profiles read</span></div><div><span class="pill teal" style="margin-top:8px">${s.matches} matched the search</span></div><p>${about[i]}</p></div>`).join('');
+  $('#join').textContent = `${s1.today.matches} matching profiles turned out to be ${s1.today.new_people} people. ${s1.today.matches - s1.today.new_people} profiles were joined to someone already found, so the same person is not judged twice in this run.`;
+})();
+
+// explorer
+let filter = 'all', picked = D.shortlist[0].id;
+const sorted = [...D.people].sort((a,b) => b.score - a.score);
+function drawFilters(){
+  const opts = [['all','Everyone',sorted.length],['advance',VERDICT.advance,count(sorted,'advance')],['hold',VERDICT.hold,count(sorted,'hold')],['reject',VERDICT.reject,count(sorted,'reject')]];
+  $('#filters').innerHTML = opts.map(o => `<button data-f="${o[0]}" aria-pressed="${filter===o[0]}">${o[1]} · ${o[2]}</button>`).join('');
+  document.querySelectorAll('#filters button').forEach(b => b.onclick = () => { filter = b.dataset.f; const list = shown(); if (!list.some(p => p.id === picked)) picked = list[0].id; drawFilters(); drawPeople(); drawDetail(); });
+}
+const shown = () => sorted.filter(p => filter === 'all' || p.verdict === filter);
+function drawPeople(){
+  $('#people').innerHTML = shown().map(p => `<button class="person ${p.verdict}" data-id="${p.id}" aria-pressed="${p.id===picked}"><span><span class="nm">${esc(p.name)}</span><span class="lc" style="display:block">${esc(p.location)}${p.day===2?' · found on day 2':''}</span></span><span class="sc">${p.score}</span></button>`).join('');
+  document.querySelectorAll('#people .person').forEach(b => b.onclick = () => { picked = b.dataset.id; drawPeople(); drawDetail(); });
+}
+function drawDetail(){
+  const p = D.people.find(x => x.id === picked);
+  $('#detail').innerHTML = `<div class="d-head"><div><span class="pill ${p.verdict}">${VERDICT[p.verdict]}</span><h3 style="margin-top:8px">${esc(p.name)}</h3><div style="color:var(--muted);font-size:14px">${esc(p.location)} · found on ${esc(p.sources.join(', '))}</div></div><div class="score">${p.score}<small>out of 100</small></div></div>
+  <p class="why">${esc(p.reason)}</p>
+  <div class="crit">${p.criteria.map(c => `<div><span><span class="pill ${c.status}">${STATUS[c.status]}</span></span><div><b>${esc(c.label)}</b><span class="ev">${esc(c.evidence)}</span></div></div>`).join('')}
+  ${p.deal.map(d => `<div><span><span class="pill reject">Deal-breaker</span></span><div><b>${esc(d.label)}</b><span class="ev">${esc(d.evidence)}</span></div></div>`).join('')}</div>
+  ${p.nice.length ? `<div class="chips">${p.nice.map(n => `<span class="pill plain">${esc(n)}</span>`).join('')}</div>` : ''}
+  ${p.check ? `<p style="margin-top:14px;font-size:14.5px"><b>Check on the call:</b> ${esc(p.check)}</p>` : ''}`;
+}
+drawFilters(); drawPeople(); drawDetail();
+$('#bothdays').textContent = `The list covers both days: ${day1.length} people from day 1 and ${D.people.length - day1.length} found on day 2.`;
+
+// judgement calls
+(() => {
+  const picks = [['Kevin Lim','All the right keywords, none of the work'],['Farah Iskandar','Strong profile, but a deal-breaker'],['Siddharth Rao','Reviews contracts, has not shipped them'],['Tomás Ferreira','Great fit on paper, wrong hours']];
+  $('#calls').innerHTML = picks.map(([name,title]) => { const p = D.people.find(x => x.name === name); if (!p) return ''; return `<div class="card call"><span class="pill ${p.verdict}">${VERDICT[p.verdict]} · ${p.score}</span><h3>${title}</h3><p>${esc(p.reason)}</p><div class="who">${esc(p.name)}</div></div>`; }).join('');
+})();
+
+// shortlist
+$('#short').innerHTML = D.shortlist.filter(s => s.day === 1).map(s => `<div class="card srow"><div class="rank">${s.rank}</div><div><h3>${esc(s.name)}</h3><div class="meta">${esc(s.location)}</div></div><div class="txt">${esc(s.reason)}<br><em>Check on the call: ${esc(s.check)}</em></div><div class="sc">${s.score}</div></div>`).join('');
+
+// decisions
+(() => {
+  const badge = s => !s.decision ? ['plain','Waiting for approval'] : s.decision.status === 'skipped' ? ['reject','Skipped'] : s.decision.status === 'approved after edit' ? ['hold','Edited, then approved'] : ['advance','Approved'];
+  $('#decisions').innerHTML = D.shortlist.map((s,i) => { const [cls,txt] = badge(s); let body = esc(s.sent); if (s.inserted) body = body.replace(esc(s.inserted), `<mark>${esc(s.inserted)}</mark>`);
+    return `<details class="card dec"${i===2?' open':''}><summary><span class="nm">#${s.rank} ${esc(s.name)}<small>${esc(s.channel)}${s.day===2?' · day 2':''}</small></span><span class="pill ${cls}">${txt}</span></summary><div class="body"><div class="msg">${body}</div>${s.decision ? `<div class="note">${esc(s.decision.note)}.</div>`.replace('..','.') : ''}</div></details>`; }).join('');
+})();
+
+// day 2
+(() => {
+  const t = s2.today, newcomer = D.shortlist.find(s => s.day === 2);
+  $('#day2lead').textContent = `In real use this runs every morning. For the demo we ran day 2 straight after day 1, with a fresh batch of sample profiles. The agent did not start over: it read only the ${t.profiles_read} new profiles, screened ${t.screened} new people, and added ${t.shortlisted} to the shortlist${newcomer ? ` (${newcomer.name}, score ${newcomer.score})` : ''}. It also put the ${t.replies} sample replies in front of the recruiter, each with a next step.`;
+  $('#replies').innerHTML = D.shortlist.filter(s => s.reply).map(s => `<div class="reply"><b>${esc(s.name)}</b> <span class="pill ${s.reply.kind==='interested'?'advance':'hold'}" style="margin-left:6px">${esc(s.reply.kind)}</span><p>${esc(s.reply.text)}</p><div class="nx">Next step: ${s.reply.kind==='interested'?'book the call':'answer the question'}</div></div>`).join('');
+})();
+</script>
+</body>
+</html>
